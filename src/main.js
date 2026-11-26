@@ -14,6 +14,7 @@ import { startStage, updateStage } from './stage.js';
 import { choosePerk, openPick, pickQueue, toggleInfo } from './perkui.js';
 import { preview, toggleSettings, toggleSound } from './settings.js';
 import { gameOver, startGame, togglePause } from './game.js';
+import { toggleRuns } from './runsui.js';
 
 // ───────────────────────── Керування ─────────────────────────
 window.addEventListener('pointerdown', initAudio);
@@ -27,6 +28,7 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Enter' && (S.mode === 'menu' || S.mode === 'over')) startGame();
   if (e.code === 'Escape' && !$('info').classList.contains('hidden')) { toggleInfo(false); return; }
   if (e.code === 'Escape' && !$('settings').classList.contains('hidden')) { toggleSettings(false); return; }
+  if (e.code === 'Escape' && !$('runs').classList.contains('hidden')) { toggleRuns(false); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
   if (S.mode === 'pick' && /^(Digit|Numpad)[123]$/.test(e.code)) choosePerk(+e.code.slice(-1) - 1);
   if (e.code === 'KeyM') toggleSound();

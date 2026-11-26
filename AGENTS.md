@@ -33,6 +33,10 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 │   ├── state.js          стан сесії S, гравець P, масиви об'єктів, формули складності
 │   ├── balance.js        чисті формули та константи балансу (без DOM і Three.js)
 │   ├── config.js         типові налаштування та перевірка збережених (чистий модуль)
+│   ├── runs.js           статистика забігів: перевірка записів, підсумки, сортування (чистий модуль)
+│   ├── db.js             збереження забігів в IndexedDB
+│   ├── runsui.js         екран «ЗАБІГИ»: підсумки та список забігів
+│   ├── version.js        версія гри (пишеться в записи забігів, гравцеві не показується)
 │   ├── fx.js             частинки, кільця, вибухи, пули об'єктів
 │   ├── hud.js            HUD: рахунок, смуги, повідомлення, спалах екрана
 │   ├── enemies.js        типи ворогів, хвилі, елітні, поведінка
@@ -50,7 +54,7 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 │   ├── models.js         моделі літаків, ворогів, босів; процедурні текстури
 │   ├── world.js          біоми та прокручуваний ландшафт
 │   └── audio.js          звукові ефекти та музика на Web Audio
-├── test/                 тести для balance.js, perks.js і config.js
+├── test/                 тести для balance.js, perks.js, config.js і runs.js
 ├── tools/
 │   └── smoke.mjs         димовий тест у браузері (npm run smoke)
 ├── vendor/
@@ -66,7 +70,7 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 ## Як модулі пов'язані
 
 - Назва `three` розв'язується через import map в `index.html` на `./vendor/three.module.js`.
-- `balance.js`, `perks.js`, `config.js` і `audio.js` не залежать від DOM-розмітки гри та Three.js; перші три можна імпортувати в Node — на них і написані тести.
+- `balance.js`, `perks.js`, `config.js`, `runs.js`, `version.js` і `audio.js` не залежать від DOM-розмітки гри та Three.js; усі, крім `audio.js`, можна імпортувати в Node — на них і написані тести.
 - `core.js` → `state.js` → `fx.js` — основа без циклів; їх можна вільно використовувати на верхньому рівні модуля.
 - Ігрові модулі (`enemies`, `bosses`, `player`, `targets`, `weapons`, `pickups`, `bullets`, `stage`, `perkui`, `settings`, `game`, `hud`) імпортують один одного по колу. Це працює, бо імпортоване використовується лише всередині функцій. **Не звертайтеся до імпорту з ігрового модуля на верхньому рівні іншого ігрового модуля** — отримаєте помилку ініціалізації.
 - Імпортовані змінні доступні лише для читання. Стан, який змінюється ззовні, має функцію-сеттер у своєму модулі: `setHi()` у `state.js`, `clearBoss()` у `bosses.js`, `quietly()` в `enemies.js`. Ширина поля `W` змінюється лише в `core.js` (`resize`).
@@ -77,7 +81,7 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 - Весь CSS — в одному блоці `<style>`.
 - `#game` — контейнер із портретними пропорціями; у ньому `<canvas id="c">` та шари інтерфейсу.
 - `#hud` — рахунок, рекорд, етап, кнопки звуку `#muteBtn` і паузи `#pauseBtn` (правий нижній кут), смуга боса, життя, міцність, досвід, кнопка бомби, повідомлення.
-- Оверлеї (клас `.overlay`, ховаються класом `.hidden`): `#menu`, `#pause`, `#pick` (вибір перка), `#info` (довідник перків), `#settings`, `#over` (кінець гри).
+- Оверлеї (клас `.overlay`, ховаються класом `.hidden`): `#menu`, `#pause`, `#pick` (вибір перка), `#info` (довідник перків), `#settings`, `#over` (кінець гри), `#runs` (історія забігів).
 - Модулі звертаються до елементів за `id` через `$()` з `core.js`, тому перейменування `id` потребує правки в обох місцях.
 
 ## Модулі гри
@@ -85,7 +89,7 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 | Модуль | Що всередині |
 | --- | --- |
 | `core.js` | `renderer`, `scene`, `camera`, `world`; розміри поля `H` (пів-висоти) і `W` (пів-ширини); `$`, `rand`, `clamp`, `turnToward`, `TAU` |
-| `state.js` | `S` — стан сесії, `P` — гравець (`freshPlayer()`), масиви `enemies`, `pBullets`, `eBullets`, `missiles`, `pickups`; `later()` — відкладені дії; `threat()`, `diff()`, `threatDmg()`, `xpNeed()` |
+| `state.js` | `S` — стан сесії (лічильники забігу в `S.run`, `freshRun()`), `P` — гравець (`freshPlayer()`), масиви `enemies`, `pBullets`, `eBullets`, `missiles`, `pickups`; `later()` — відкладені дії; `threat()`, `diff()`, `threatDmg()`, `xpNeed()` |
 | `balance.js` | `threatLevel`, `hpMul`, `dmgMul`, `xpForLevel`, `bossHp`, `starRarity`, `weightedPick` |
 | `fx.js` | клас `Pool`, `particle()`, `explode()`, `sparks()`, `ring()`, пули куль і ракет, `sweep()` |
 | `hud.js` | `ui`, `showMsg()`, `updateHud()`, `screenFlash()` |
@@ -100,6 +104,10 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 | `perks.js` | `PERKS`, `CATS`, `rollPerks(P)` |
 | `perkui.js` | `pickQueue`, `openPick()`, `choosePerk()`, `toggleInfo()` |
 | `config.js` | `DEFAULT_CFG`, `sanitizeCfg()` |
+| `runs.js` | `sanitizeRun()`, `sortRuns()`, `summarizeRuns()`, `fmtTime()` |
+| `db.js` | `saveRun()`, `loadRuns()` — IndexedDB `skystorm`, сховище `runs` |
+| `runsui.js` | `toggleRuns()` — екран «ЗАБІГИ» |
+| `version.js` | `GAME_VERSION` |
 | `settings.js` | `cfg`, `COLORS`, `applyCfg()`, `toggleSettings()`, `toggleSound()`, `preview()` |
 | `game.js` | `startGame()`, `gameOver()`, `togglePause()`, `clearAll()` |
 | `main.js` | обробники клавіатури й дотику, `frame(now)` через `requestAnimationFrame` |
@@ -140,6 +148,8 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 ## Збережені дані
 
 `localStorage`: `skystorm_hi` — рекорд, `skystorm_cfg` — налаштування (гучність, увімкнення музики й ефектів, індекс кольору). Обидва читаються під час завантаження сторінки.
+
+IndexedDB `skystorm`, сховище `runs`: один запис на завершений забіг (пишеться в `gameOver()`, `runRecord()` у `game.js`). Поля: `v` (версія гри з `version.js`, гравцеві не показується), `ts`, `score`, `stage`, `level`, `time`, `kills`, `elites`, `bosses`, `dmg`, `blocked`, `bombs`, `deaths`, `xp`, `threat`, `biome`, `bossName`, `perks` ({id: рівень}), `kinds` ({тип ворога: кількість}). Лічильники під час гри — у `S.run`. Нове поле: додати в `freshRun()`, `runRecord()` і `sanitizeRun()` (`runs.js`). Змінюючи версію гри, оновіть `GAME_VERSION` і `version` у `package.json` — тест перевіряє, що вони збігаються.
 
 ## Угоди
 

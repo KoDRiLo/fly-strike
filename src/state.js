@@ -7,7 +7,9 @@ let hi = 0;
 const setHi = (v) => { hi = v; };
 try { hi = +localStorage.getItem('skystorm_hi') || 0; } catch {}
 
-const S = { mode: 'menu', score: 0, stage: 0, stageT: 0, waveT: 0, phase: 'waves', phaseT: 0, shake: 0, time: 0, playT: 0, kills: 0, eliteDone: false };
+// Лічильники поточного забігу для статистики (зберігаються в IndexedDB наприкінці гри).
+const freshRun = () => ({ elites: 0, bosses: 0, dmg: 0, blocked: 0, bombs: 0, deaths: 0, xp: 0, kinds: {} });
+const S = { mode: 'menu', score: 0, stage: 0, stageT: 0, waveT: 0, phase: 'waves', phaseT: 0, shake: 0, time: 0, playT: 0, kills: 0, eliteDone: false, run: freshRun() };
 // Усі характеристики літака; змінюються лише перками.
 const freshPlayer = () => ({
   x: 0, y: -H + 6, vx: 0, hp: 100, maxHp: 100, lives: 0, inv: 2, dead: false, respawnT: 0,
@@ -28,6 +30,6 @@ const enemies = [], pBullets = [], eBullets = [], missiles = [], pickups = [], q
 const later = (delay, fn) => queue.push({ t: S.playT + delay, fn });
 
 export {
-  diff, eBullets, enemies, freshPlayer, hi, later, missiles, P, pBullets, pickups, queue, S, setHi, STAGE_LEN,
+  diff, eBullets, enemies, freshPlayer, freshRun, hi, later, missiles, P, pBullets, pickups, queue, S, setHi, STAGE_LEN,
   threat, threatDmg, xpNeed,
 };

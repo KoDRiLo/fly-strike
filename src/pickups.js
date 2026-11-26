@@ -33,6 +33,7 @@ function dropStars(x, y, n, boost = 0) {
 }
 function gainXp(v) {
   P.xp += v * P.xpMul;
+  S.run.xp += v * P.xpMul;
   while (P.xp >= xpNeed()) {
     P.xp -= xpNeed();
     P.level++;

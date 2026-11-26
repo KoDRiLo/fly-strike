@@ -39,8 +39,10 @@ function hurtPlayer(dmg) {
     P.inv = 0.4;
     ring(P.x, P.y, 5, 0.3, 0x4fd8ff);
     sfx.hit();
+    S.run.blocked++;
     return true;
   }
+  S.run.dmg += Math.min(dmg, Math.max(0, P.hp));
   P.hp -= dmg;
   P.inv = 0.7;
   S.shake = Math.max(S.shake, 0.8);
@@ -54,6 +56,7 @@ function killPlayer() {
   P.respawnT = 1.6;
   P.lives--;
   P.shock = 0;
+  S.run.deaths++;
   explode(P.x, P.y, 2.5);
   playerHolder.visible = false;
 }
@@ -102,6 +105,7 @@ function updateShock(dt) {
   if (Math.random() < 0.5) particle(P.x + rand(-2, 2), P.y + rand(-2, 2), 0.5, rand(-3, 3), rand(-3, 3), 0, 0.2, 0.4, 0.8, 1);
   if ((P.shockT -= dt) <= 0) {
     P.shockT = SHOCK.tick;
+    S.run.dmg += Math.min(SHOCK.dmg, Math.max(0, P.hp));
     P.hp -= SHOCK.dmg;
     S.shake = Math.max(S.shake, 0.35);
     sfx.zap();
@@ -125,6 +129,7 @@ const GUN = [
 function useBomb() {
   if (S.mode !== 'play' || P.dead || P.bombs <= 0) return;
   P.bombs--;
+  S.run.bombs++;
   P.inv = Math.max(P.inv, 1.5);
   for (const o of eBullets) o.dead = true;
   quietly(() => {

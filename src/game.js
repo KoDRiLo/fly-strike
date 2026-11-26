@@ -1,12 +1,15 @@
 import { audioPause, initAudio, music } from './audio.js';
-import { $ } from './core.js';
+import { $, world } from './core.js';
 import { missilePool } from './fx.js';
-import { eBullets, enemies, freshPlayer, hi, missiles, P, pBullets, pickups, queue, S, setHi } from './state.js';
+import { eBullets, enemies, freshPlayer, freshRun, hi, missiles, P, pBullets, pickups, queue, S, setHi, threat } from './state.js';
 import { freeEnemy } from './enemies.js';
-import { clearBoss } from './bosses.js';
+import { boss, clearBoss } from './bosses.js';
 import { drones, input, playerHolder } from './player.js';
 import { startStage } from './stage.js';
 import { pickQueue, toggleInfo } from './perkui.js';
+import { toggleRuns } from './runsui.js';
+import { saveRun } from './db.js';
+import { GAME_VERSION } from './version.js';
 
 // ───────────────────────── Перебіг гри ─────────────────────────
 function clearAll() {
@@ -23,7 +26,7 @@ function startGame() {
   audioPause(false);
   initAudio();
   clearAll();
-  Object.assign(S, { mode: 'play', score: 0, shake: 0, kills: 0, playT: 0 });
+  Object.assign(S, { mode: 'play', score: 0, shake: 0, kills: 0, playT: 0, run: freshRun() });
   Object.assign(P, freshPlayer());
   for (const d of drones) d.m.visible = false;
   music.start('stage');
@@ -31,14 +34,26 @@ function startGame() {
   playerHolder.visible = true;
   for (const id of ['menu', 'over', 'pause', 'pick', 'settings']) $(id).classList.add('hidden');
   toggleInfo(false);
+  toggleRuns(false);
   $('hud').classList.remove('hidden');
   startStage(0);
+}
+// Запис забігу для історії; v — версія гри (лише для даних, гравцеві не показується).
+function runRecord() {
+  const r = S.run;
+  return {
+    v: GAME_VERSION, ts: Date.now(), score: S.score, stage: S.stage + 1, level: P.level + 1, time: Math.round(S.playT),
+    kills: S.kills, elites: r.elites, bosses: r.bosses, dmg: Math.round(r.dmg), blocked: r.blocked, bombs: r.bombs,
+    deaths: r.deaths, xp: Math.round(r.xp), threat: threat() + 1, biome: world.name(S.stage), bossName: boss?.def.name || '',
+    perks: { ...P.perks }, kinds: { ...r.kinds },
+  };
 }
 function gameOver() {
   S.mode = 'over';
   music.stop();
   const record = S.score > hi;
   if (record) { setHi(S.score); try { localStorage.setItem('skystorm_hi', hi); } catch {} }
+  saveRun(runRecord());
   $('final').innerHTML = `Рахунок: <b>${S.score.toLocaleString('uk')}</b><br>Етап: ${S.stage + 1} · Рівень: ${P.level + 1}` + (record ? '<br>🏆 Новий рекорд!' : `<br>Рекорд: ${hi.toLocaleString('uk')}`);
   $('over').classList.remove('hidden');
 }

@@ -153,6 +153,8 @@ function killEnemy(e) {
     for (let i = 0; i < 8; i++) eShoot(e.x, e.y, i / 8 * TAU + 0.39, bulletSpeed() * 0.8);
   }
   S.kills++;
+  S.run.kinds[e.type] = (S.run.kinds[e.type] || 0) + 1;
+  if (e.elite) S.run.elites++;
   dropStars(e.x, e.y, Math.ceil(DEF[e.type].stars * (e.elite ? 1.5 : 1)), e.elite ? 1 : 0);
 }
 function damageEnemy(e, d) {

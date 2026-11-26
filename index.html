@@ -87,11 +87,11 @@
   .sw:hover { transform: scale(1.12); }
   .sw.on { border-color: #fff; box-shadow: 0 0 0 2px #04101f, 0 0 0 4px #fff; }
   #info { justify-content: flex-start; background: #04101f; gap: 12px; }
-  #infoList { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 460px; text-align: left; padding-right: 16px; scrollbar-width: thin; scrollbar-color: #ffd24a99 #ffffff0d; }
+  #infoList, #runsList { flex: 1; min-height: 0; overflow-y: auto; width: 100%; max-width: 460px; text-align: left; padding-right: 16px; scrollbar-width: thin; scrollbar-color: #ffd24a99 #ffffff0d; }
   @supports not (scrollbar-width: thin) {   /* старі Safari */
-    #infoList::-webkit-scrollbar { width: 6px; }
-    #infoList::-webkit-scrollbar-track { background: #ffffff0d; border-radius: 3px; }
-    #infoList::-webkit-scrollbar-thumb { background: #ffd24a99; border-radius: 3px; }
+    #infoList::-webkit-scrollbar, #runsList::-webkit-scrollbar { width: 6px; }
+    #infoList::-webkit-scrollbar-track, #runsList::-webkit-scrollbar-track { background: #ffffff0d; border-radius: 3px; }
+    #infoList::-webkit-scrollbar-thumb, #runsList::-webkit-scrollbar-thumb { background: #ffd24a99; border-radius: 3px; }
   }
   #infoList h3 { font-size: 12px; letter-spacing: 3px; margin: 14px 0 6px; color: var(--c); }
   #infoList .atk { --c: #ff7a4a; } #infoList .def { --c: #4fb4ff; } #infoList .util { --c: #6fe08a; } #infoList .rare { --c: #ffd24a; } #infoList .mid { --c: #d08bff; }
@@ -104,6 +104,29 @@
   #xp { background: linear-gradient(90deg, #5bb8ff, #d08bff); width: 0; }
   .legend i { font-style: normal; font-size: 18px; margin-right: 4px; -webkit-text-stroke: 1px #000a; }
   #final { font-size: 18px; line-height: 1.6; }
+  #runs { justify-content: flex-start; background: #04101f; gap: 12px; }
+  #runsSum { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; width: 100%; max-width: 460px; }
+  #runsSum div, .run .stats div { display: flex; flex-direction: column; gap: 2px; padding: 6px 4px; background: #ffffff0d; border-radius: 8px; }
+  #runsSum span, .run .stats span { font-size: 10px; letter-spacing: 1px; text-transform: uppercase; opacity: .6; }
+  #runsSum b { font-size: 16px; color: #ffd24a; }
+  #runsSort { display: flex; gap: 6px; }
+  #runsSort button { pointer-events: auto; padding: 6px 16px; font: inherit; font-size: 13px; font-weight: 700; color: #ffd24a; background: transparent; border: 2px solid #ffd24a66; border-radius: 20px; cursor: pointer; }
+  #runsSort button.on { color: #1a1200; background: #ffd24a; border-color: #ffd24a; }
+  .run { margin-bottom: 5px; font-size: 13px; background: #ffffff0d; border-left: 3px solid #ffd24a; border-radius: 8px; }
+  .run summary { display: grid; grid-template-columns: 1fr auto 64px 52px; gap: 10px; align-items: center; padding: 9px 10px; cursor: pointer; list-style: none; }
+  .run summary::-webkit-details-marker { display: none; }
+  .run summary b { font-size: 15px; color: #ffd24a; text-align: right; }
+  .run summary span { opacity: .85; text-align: right; }
+  .run summary .when { opacity: .6; text-align: left; }
+  .run[open] { background: #ffffff16; }
+  .run > :not(summary) { margin: 0 10px 8px; }
+  .run .fate { font-size: 12px; opacity: .75; }
+  .run .stats { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 5px; text-align: center; }
+  .run h4 { font-size: 10px; letter-spacing: 2px; text-transform: uppercase; opacity: .6; margin-top: 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 4px; }
+  .chip { padding: 3px 8px; font-size: 12px; background: #ffffff12; border-radius: 12px; }
+  .chip sup { font-size: 9px; color: #ffd24a; }
+  .empty { opacity: .7; text-align: center; margin-top: 24px; }
 </style>
 </head>
 <body>
@@ -146,6 +169,7 @@
       <div><i style="color:#ffd24a">★</i>20</div>
     </div>
     <button class="btn" id="startBtn">ГРАТИ</button>
+    <button class="btn ghost" id="runsBtn">ЗАБІГИ</button>
     <button class="btn ghost" id="infoBtn">ІНФО</button>
     <button class="btn ghost" id="setBtn">НАЛАШТУВАННЯ</button>
   </div>
@@ -193,6 +217,15 @@
     <h2>ЛІТАК ЗБИТО</h2>
     <div id="final"></div>
     <button class="btn" id="againBtn">ЩЕ РАЗ</button>
+    <button class="btn ghost" id="runsBtn2">ЗАБІГИ</button>
+  </div>
+
+  <div id="runs" class="overlay hidden">
+    <h2>ЗАБІГИ</h2>
+    <div id="runsSum"></div>
+    <div id="runsSort"><button data-s="new">Останні</button><button data-s="best">Найкращі</button></div>
+    <div id="runsList"></div>
+    <button class="btn" id="runsBack">НАЗАД</button>
   </div>
 </div>
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.js" } }</script>

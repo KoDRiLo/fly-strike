@@ -126,6 +126,19 @@ try {
   mark = pageErrors.length;
   await ev('const P = __game.P; P.lives = 0; P.inv = 0; P.shield = P.shieldMax = 0; P.hp = 1; __game.hurtPlayer(50);');
   const over = await until("__game.S.mode === 'over'", 30000);
+  // Забіг записано в IndexedDB разом із версією гри; список забігів відкривається, версія не показується.
+  const IDB = "new Promise((ok, no) => { const q = indexedDB.open('skystorm'); q.onerror = no; q.onsuccess = () => { const t = q.result.transaction('runs', MODE).objectStore('runs'); BODY } })";
+  const idb = (mode, body) => ev('return ' + IDB.replace('MODE', "'" + mode + "'").replace('BODY', body));
+  let saved = [];
+  for (let i = 0; i < 25 && !saved?.length; i++) { await sleep(200); saved = await idb('readonly', 'const g = t.getAll(); g.onsuccess = () => { q.result.close(); ok(g.result); };'); }
+  const rec = saved?.at(-1) || {};
+  check('забіг збережено в IndexedDB з версією та статистикою', saved?.length === 1 && typeof rec.v === 'string' && rec.v.length > 0 && rec.stage >= 1 && rec.time >= 0 && rec.perks && rec.kinds, JSON.stringify(rec));
+  await ev("document.getElementById('runsBtn2').click()");
+  const listed = await until("document.querySelectorAll('#runsList .run').length === 1", 5000);
+  const shownText = await ev("return document.getElementById('runs').textContent");
+  await ev("document.querySelector('#runsSort [data-s=best]').click(); document.querySelector('#runsList .run summary').click();");
+  check('екран «ЗАБІГИ» показує забіг і не показує версію', listed && !shownText.includes(rec.v) && pageErrors.length === mark, errorsSince(mark) || shownText.slice(0, 200));
+  await ev("document.getElementById('runsBack').click()");
   await ev("document.getElementById('againBtn').click()");
   await sleep(1000);
   const fresh = await ev('return { mode: __game.S.mode, score: __game.S.score, enemies: __game.enemies.length, boss: !!__game.boss, level: __game.P.level, laser: __game.P.laser }');
@@ -133,10 +146,17 @@ try {
 
   // Зіпсовані збережені налаштування не ламають запуск; без ?debug налагодження вимкнене.
   mark = pageErrors.length;
+  await idb('readwrite', "t.add({ ts: 'x' }); t.add({ ts: 5, score: 'abc', perks: { gun: 'x' }, kinds: null, bossName: '<img id=xss src=x>' }); t.transaction.oncomplete = () => { q.result.close(); ok(); };");
   await ev("localStorage.setItem('skystorm_cfg', '{\"mus\":\"x\",\"sfx\":null,\"color\":\"__proto__\"}'); localStorage.setItem('skystorm_hi', 'abc');");
   await send('Page.navigate', { url: base + '/' });
   const loaded = await until("document.getElementById('colName').textContent.length > 0", 15000);
   const plain = await ev("return { game: typeof window.__game, fpsHidden: document.getElementById('fps').hidden }");
+  await ev("document.getElementById('runsBtn').click()");
+  const runsOk = await until("document.querySelectorAll('#runsList .run').length === 2", 5000);
+  await ev("for (const d of document.querySelectorAll('#runsList details')) d.open = true;");
+  const noXss = await ev("return !document.getElementById('xss')");
+  await ev("document.getElementById('runsBack').click()");
+  check('зіпсовані записи забігів відкидаються або виправляються, HTML не вставляється', runsOk && noXss && pageErrors.length === mark, errorsSince(mark));
   await ev("document.getElementById('startBtn').click()");
   const started = await until("document.getElementById('menu').classList.contains('hidden') && !document.getElementById('hud').classList.contains('hidden')", 5000);
   check('зіпсовані налаштування не заважають запуску, налагодження вимкнене без ?debug', loaded && started && plain.game === 'undefined' && plain.fpsHidden && pageErrors.length === mark, errorsSince(mark));

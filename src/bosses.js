@@ -309,6 +309,7 @@ function updateBoss(dt) {
       ring(b.x, b.y, 40, 0.9);
       screenFlash(0.7);
       S.score += 5000 * (S.stage + 1);
+      S.run.bosses++;
       dropStars(b.x, b.y, 12, 1.5);
       music.mode('stage');
       scene.remove(b.holder);
