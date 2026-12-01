@@ -1,8 +1,9 @@
 import { audioPause, initAudio, music } from './audio.js';
 import { $, world } from './core.js';
 import { missilePool } from './fx.js';
-import { eBullets, enemies, freshPlayer, freshRun, hi, missiles, P, pBullets, pickups, queue, S, setHi, threat } from './state.js';
+import { eBullets, enemies, freshPlayer, freshRun, hi, missiles, obstacles, P, pBullets, pickups, queue, S, setHi, threat } from './state.js';
 import { freeEnemy } from './enemies.js';
+import { freeObstacle } from './obstacles.js';
 import { boss, clearBoss } from './bosses.js';
 import { drones, input, playerHolder } from './player.js';
 import { startStage } from './stage.js';
@@ -14,11 +15,12 @@ import { GAME_VERSION } from './version.js';
 // ───────────────────────── Перебіг гри ─────────────────────────
 function clearAll() {
   for (const e of enemies) freeEnemy(e);
+  for (const o of obstacles) freeObstacle(o);
   for (const b of pBullets) b.pool.put(b.m);
   for (const b of eBullets) b.pool.put(b.m);
   for (const m of missiles) missilePool.put(m.m);
   for (const p of pickups) p.pool.put(p.m);
-  enemies.length = pBullets.length = eBullets.length = missiles.length = pickups.length = queue.length = pickQueue.length = 0;
+  enemies.length = obstacles.length = pBullets.length = eBullets.length = missiles.length = pickups.length = queue.length = pickQueue.length = 0;
   clearBoss();
 }
 
@@ -26,7 +28,7 @@ function startGame() {
   audioPause(false);
   initAudio();
   clearAll();
-  Object.assign(S, { mode: 'play', score: 0, shake: 0, kills: 0, playT: 0, run: freshRun() });
+  Object.assign(S, { mode: 'play', score: 0, shake: 0, kills: 0, playT: 0, obsSeen: false, run: freshRun() });
   Object.assign(P, freshPlayer());
   for (const d of drones) d.m.visible = false;
   music.start('stage');

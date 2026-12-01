@@ -2,9 +2,10 @@ import { audioPause, initAudio, sfx } from './audio.js';
 import { $, camera, canvas, clamp, H, rand, renderer, scene, updateBackground, W, world } from './core.js';
 import { updateWeapons } from './weapons.js';
 import { sweep, updateParticles, updateRings } from './fx.js';
-import { enemies, hi, P, pBullets, pickups, queue, S, threat } from './state.js';
+import { enemies, hi, obstacles, P, pBullets, pickups, queue, S, threat } from './state.js';
 import { showMsg, ui, updateHud } from './hud.js';
 import { spawnElite, spawnEnemy, updateEnemies, WAVES } from './enemies.js';
+import { OBSTACLES, solidAt, spawnObstacle, spawnPair, updateObstacles } from './obstacles.js';
 import { ATK, boss, BOSSES, spawnBoss, updateBoss } from './bosses.js';
 import { dropStars, gainXp, updatePickups } from './pickups.js';
 import { hurtPlayer, input, playerFlame, playerHolder, playerModel, shieldMesh, shockPlayer, updatePlayer, useBomb } from './player.js';
@@ -103,6 +104,7 @@ function frame(now) {
     updatePlayer(dt);
     updateWeapons(dt);
     updateEnemies(dt);
+    updateObstacles(dt);
     updateBoss(dt);
     updateBullets(dt);
     updatePickups(dt);
@@ -124,4 +126,4 @@ function frame(now) {
 requestAnimationFrame(frame);
 
 // Для налагодження з консолі
-if (DEBUG) window.__game = { S, P, enemies, pickups, pickQueue, hurtPlayer, shockPlayer, spawnEnemy, spawnElite, WAVES, dropStars, gainXp, choosePerk, get boss() { return boss; }, spawnBoss, startStage, world, ATK, BOSSES, PERKS, pBullets, startGame, gameOver };
+if (DEBUG) window.__game = { S, P, enemies, obstacles, OBSTACLES, solidAt, spawnObstacle, spawnPair, pickups, pickQueue, hurtPlayer, shockPlayer, spawnEnemy, spawnElite, WAVES, dropStars, gainXp, choosePerk, get boss() { return boss; }, spawnBoss, startStage, world, ATK, BOSSES, PERKS, pBullets, startGame, gameOver };

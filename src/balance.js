@@ -33,3 +33,29 @@ export function weightedPick(pool, n, rng = Math.random) {
   }
   return out;
 }
+
+// ── Перепони ──
+export const OBSTACLE_STAGE = 4; // індекс етапу (з нуля): перепони з'являються з 5-го
+// Різновиди, доступні на етапі stage через t секунд: на 5-му вони додаються поступово, далі — усі одразу.
+export function obstacleKinds(stage, t) {
+  if (stage < OBSTACLE_STAGE) return [];
+  if (stage > OBSTACLE_STAGE) return ['block', 'mover', 'rope', 'pulse'];
+  return ['block', ...(t > 12 ? ['mover'] : []), ...(t > 20 ? ['rope'] : []), ...(t > 28 ? ['pulse'] : [])];
+}
+// Цикл каната, що вмикається: вимкнений → попередження → увімкнений, с.
+export const PULSE = { off: 1.4, warn: 0.6, on: 1.6 };
+export function pulsePhase(t) {
+  const k = t % (PULSE.off + PULSE.warn + PULSE.on);
+  return k < PULSE.off ? 'off' : k < PULSE.off + PULSE.warn ? 'warn' : 'on';
+}
+// Відстань від точки до відрізка a–b.
+export function segDist(x, y, ax, ay, bx, by) {
+  const dx = bx - ax, dy = by - ay, l2 = dx * dx + dy * dy;
+  const k = l2 ? Math.max(0, Math.min(1, ((x - ax) * dx + (y - ay) * dy) / l2)) : 0;
+  return Math.hypot(x - ax - dx * k, y - ay - dy * k);
+}
+// Чи зачіпає коло прямокутник із центром (o.x, o.y) та пів-розмірами hx, hy.
+export function circleHitsRect(x, y, r, o) {
+  const dx = Math.max(0, Math.abs(x - o.x) - o.hx), dy = Math.max(0, Math.abs(y - o.y) - o.hy);
+  return dx * dx + dy * dy < r * r;
+}

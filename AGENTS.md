@@ -40,6 +40,7 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 │   ├── fx.js             частинки, кільця, вибухи, пули об'єктів
 │   ├── hud.js            HUD: рахунок, смуги, повідомлення, спалах екрана
 │   ├── enemies.js        типи ворогів, хвилі, елітні, поведінка
+│   ├── obstacles.js      незнищенні перепони: блоки, рухомі блоки, пари з канатом
 │   ├── bosses.js         боси та їхні атаки
 │   ├── pickups.js        зірки досвіду, рівні
 │   ├── player.js         літак, дрони, зброя, бомба, ураження струмом
@@ -54,7 +55,7 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 │   ├── models.js         моделі літаків, ворогів, босів; процедурні текстури
 │   ├── world.js          біоми та прокручуваний ландшафт
 │   └── audio.js          звукові ефекти та музика на Web Audio
-├── test/                 тести для balance.js, perks.js, config.js і runs.js
+├── test/                 тести для balance.js (зокрема перепон), perks.js, config.js і runs.js
 ├── tools/
 │   └── smoke.mjs         димовий тест у браузері (npm run smoke)
 ├── vendor/
@@ -72,7 +73,7 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 - Назва `three` розв'язується через import map в `index.html` на `./vendor/three.module.js`.
 - `balance.js`, `perks.js`, `config.js`, `runs.js`, `version.js` і `audio.js` не залежать від DOM-розмітки гри та Three.js; усі, крім `audio.js`, можна імпортувати в Node — на них і написані тести.
 - `core.js` → `state.js` → `fx.js` — основа без циклів; їх можна вільно використовувати на верхньому рівні модуля.
-- Ігрові модулі (`enemies`, `bosses`, `player`, `targets`, `weapons`, `pickups`, `bullets`, `stage`, `perkui`, `settings`, `game`, `hud`) імпортують один одного по колу. Це працює, бо імпортоване використовується лише всередині функцій. **Не звертайтеся до імпорту з ігрового модуля на верхньому рівні іншого ігрового модуля** — отримаєте помилку ініціалізації.
+- Ігрові модулі (`enemies`, `obstacles`, `bosses`, `player`, `targets`, `weapons`, `pickups`, `bullets`, `stage`, `perkui`, `settings`, `game`, `hud`) імпортують один одного по колу. Це працює, бо імпортоване використовується лише всередині функцій. **Не звертайтеся до імпорту з ігрового модуля на верхньому рівні іншого ігрового модуля** — отримаєте помилку ініціалізації.
 - Імпортовані змінні доступні лише для читання. Стан, який змінюється ззовні, має функцію-сеттер у своєму модулі: `setHi()` у `state.js`, `clearBoss()` у `bosses.js`, `quietly()` в `enemies.js`. Ширина поля `W` змінюється лише в `core.js` (`resize`).
 - Експорти кожного модуля зібрані в одному блоці `export { … }` наприкінці файлу.
 
@@ -89,11 +90,12 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 | Модуль | Що всередині |
 | --- | --- |
 | `core.js` | `renderer`, `scene`, `camera`, `world`; розміри поля `H` (пів-висоти) і `W` (пів-ширини); `$`, `rand`, `clamp`, `turnToward`, `TAU` |
-| `state.js` | `S` — стан сесії (лічильники забігу в `S.run`, `freshRun()`), `P` — гравець (`freshPlayer()`), масиви `enemies`, `pBullets`, `eBullets`, `missiles`, `pickups`; `later()` — відкладені дії; `threat()`, `diff()`, `threatDmg()`, `xpNeed()` |
-| `balance.js` | `threatLevel`, `hpMul`, `dmgMul`, `xpForLevel`, `bossHp`, `starRarity`, `weightedPick` |
+| `state.js` | `S` — стан сесії (лічильники забігу в `S.run`, `freshRun()`), `P` — гравець (`freshPlayer()`), масиви `enemies`, `pBullets`, `eBullets`, `missiles`, `pickups`, `obstacles`; `later()` — відкладені дії; `threat()`, `diff()`, `threatDmg()`, `xpNeed()` |
+| `balance.js` | `threatLevel`, `hpMul`, `dmgMul`, `xpForLevel`, `bossHp`, `starRarity`, `weightedPick`; перепони: `OBSTACLE_STAGE`, `obstacleKinds`, `PULSE`, `pulsePhase`, `segDist`, `circleHitsRect` |
 | `fx.js` | клас `Pool`, `particle()`, `explode()`, `sparks()`, `ring()`, пули куль і ракет, `sweep()` |
 | `hud.js` | `ui`, `showMsg()`, `updateHud()`, `screenFlash()` |
 | `enemies.js` | `DEF` (характеристики), `WAVES` (шаблони хвиль), `ELITE`, `spawnEnemy()`, `spawnWave()`, `eShoot()`, `updateEnemies()` |
+| `obstacles.js` | `OBSTACLES` (різновиди), `OBST` (швидкість, шкода, частота), `spawnObstacle()`, `updateObstacles()`, `solidAt()` — чи зупинить перепона кулю |
 | `bosses.js` | `BOSSES`, атаки `ATK`, `spawnBoss()`, `damageBoss()`, `updateBoss()`, поточний `boss` |
 | `pickups.js` | `STARS` (рідкості), `dropStars()`, `gainXp()`, `updatePickups()` |
 | `player.js` | `input`, `SPEED`, `hurtPlayer()`, `shockPlayer()`, `GUN`, `useBomb()`, `updatePlayer()`, моделі літака й дронів |
@@ -119,6 +121,7 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 - **Новий перк** — додати об'єкт у `PERKS` (`perks.js`): `id`, `cat` (`atk` / `def` / `util`), `icon`, `name`, `desc`, `max`, `apply(P)`; необов'язково `ok(P)` (умова появи), `w` (вага), `rare` (рідкісний, золотий) або `mid` (незвичайний, фіолетовий; вага `MID`). Гравець передається аргументом — модуль лишається чистим. Довідник і картки будуються з цього масиву; тести в `test/perks.test.js` перевіряють кожен перк.
 - **Нова додаткова зброя** — поля у `freshPlayer()` (`state.js`), базовий перк середньої рідкості (`max: 1`) і покращення з `ok(P)` у `PERKS`, логіка й візуал у `weapons.js` (функція `update…(dt, on)`, виклик з `updateWeapons()`).
 - **Новий ворог** — модель у `BUILD` (`models.js`), характеристики в `DEF`, поведінка в `updateEnemies()`, поява у `WAVES` (усе в `enemies.js`).
+- **Нова перепона** — модель у `BUILD_OBSTACLE` (`models.js`), поява в `OBSTACLES`, рух в `updateObstacles()` (`obstacles.js`), етап появи в `obstacleKinds()` (`balance.js`). Перепони не входять до `enemies`, тому зброя їх не бачить.
 - **Новий бос або атака** — `BOSSES` і `ATK` у `bosses.js`, модель у `makeBoss()` (`models.js`). У кожного боса щонайменше три атаки, і жодна атака не повторюється в іншого боса.
 - **Баланс** — формули й спільні константи (`BASE_MAGNET`, `SHIELD_RECHARGE`) в `balance.js`, `STAGE_LEN` у `state.js`, `ELITE` і `DEF` в `enemies.js`.
 
@@ -129,7 +132,7 @@ npm run smoke      # димовий тест у headless Chrome: боси, пе�
 - Допоміжні фігури: `cyl`, `cone`, `box`, `plate` (симетрична пластина за контуром половини), `canopy`, `flame`, `prop`.
 - `addOutline()` — чорний контур методом «вивернутої оболонки».
 - `BUILD` — конструктори ворогів: `scout`, `fighter`, `kami`, `gunship`, `strafer`, `emine`, `mine`, `bomber`, `spinner`, `ace`.
-- Експорт: `makePlayer()`, `makeDrone()`, `makeEnemy(type)` (клонує кешований прототип), `makeBoss(kind)`, `setHeroColors(plane, drone)`, `makeStar()`, текстури на canvas `glowTexture()`, `powerTexture()`, `starTexture()`, `orbTexture()`.
+- Експорт: `makePlayer()`, `makeDrone()`, `makeEnemy(type)` і `makeObstacle(kind)` (клонують кешований прототип), `makeBoss(kind)`, `setHeroColors(plane, drone)`, `makeStar()`, текстури на canvas `glowTexture()`, `powerTexture()`, `starTexture()`, `orbTexture()`.
 - Деталі з іменами `flame` і `spin` анімуються з ігрових модулів.
 
 ## src/world.js

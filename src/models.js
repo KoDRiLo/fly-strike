@@ -257,6 +257,48 @@ export function makeEnemy(type) {
   return protos[type].clone();
 }
 
+// Перепони: броньовані, зі смугами небезпеки та контуром — видно, що їх не знищити.
+const steel = M(0x59636f, { metalness: 0.6, roughness: 0.45 }), hazard = M(0xffc21a, { emissive: 0x5a3c00 }), alarm = M(0xff6a1a, { emissive: 0x6a2000 });
+const BUILD_OBSTACLE = {
+  block() { // 6 × 2.6
+    const g = new THREE.Group();
+    g.add(box(6, 2.6, 1.2, steel));
+    for (const x of [-2, 0, 2]) {
+      const b = at(box(0.6, 2.3, 0.2, hazard), x, 0, 0.65);
+      b.rotation.z = -0.5;
+      g.add(b);
+    }
+    for (const s of [-1, 1]) g.add(at(box(0.5, 2.6, 1.5, dark), s * 2.75, 0, 0));
+    return g;
+  },
+  mover() { // 5.2 × 2.6; стрілки показують рух уліво-вправо
+    const g = new THREE.Group();
+    g.add(box(3.6, 2.6, 1.2, dark));
+    for (const s of [-1, 1]) {
+      const c = at(cone(1.3, 1.2, alarm, 4), s * 2.0, 0, 0);
+      c.rotation.z = -s * Math.PI / 2;
+      g.add(c);
+      const a = at(cone(0.6, 0.9, alarm, 3), s * 0.95, 0, 0.7);
+      a.rotation.z = -s * Math.PI / 2;
+      g.add(a);
+    }
+    g.add(at(new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), GLOW(0xff3322)), 0, 0, 0.7));
+    return g;
+  },
+  pylon() {
+    const g = new THREE.Group();
+    g.add(cyl(1.3, 1.3, 0.9, steel, 8).rotateX(Math.PI / 2));
+    g.add(at(cyl(0.85, 0.85, 0.5, hazard, 8).rotateX(Math.PI / 2), 0, 0, 0.6));
+    g.add(at(cyl(0.5, 0.5, 0.6, dark, 8).rotateX(Math.PI / 2), 0, 0, 0.9));
+    return g;
+  },
+};
+const obstacleProtos = {};
+export function makeObstacle(kind) {
+  if (!obstacleProtos[kind]) addOutline(obstacleProtos[kind] = BUILD_OBSTACLE[kind](), 0.12);
+  return obstacleProtos[kind].clone();
+}
+
 // Боси будуються з власними матеріалами (потрібні для спалаху при влучанні).
 export function makeBoss(kind) {
   const g = new THREE.Group();

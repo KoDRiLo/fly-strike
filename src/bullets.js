@@ -3,6 +3,7 @@ import { clamp, H, rand, turnToward, W } from './core.js';
 import { critHit, explode, missilePool, particle, sparks, sweep } from './fx.js';
 import { eBullets, missiles, P, pBullets } from './state.js';
 import { hurtPlayer } from './player.js';
+import { solidAt } from './obstacles.js';
 import { damage, hitTest, nearestTarget } from './targets.js';
 
 // ───────────────────────── Снаряди ─────────────────────────
@@ -20,6 +21,7 @@ function updateBullets(dt) {
       else if (b.y > H) { b.vy = -b.vy; b.y = H; b.bounce--; b.hit = null; sparks(b.x, b.y, 0.5, 0.8, 1); }
     }
     if (Math.abs(b.y) > H + 2 || Math.abs(b.x) > W + 2) { b.dead = true; continue; }
+    if (solidAt(b.x, b.y, 0.2)) { b.dead = true; sparks(b.x, b.y, 0.8, 0.85, 1); continue; }   // перепона зупиняє навіть пробивні кулі
     const t = hitTest(b.x, b.y, 0.35, b.hit);
     if (t) {
       applyHit(t, b.dmg);
@@ -43,6 +45,7 @@ function updateBullets(dt) {
     particle(m.x, m.y, 0, rand(-1, 1), rand(-1, 1), 0, 0.3, 1, 0.6, 0.2);
     const hit = hitTest(m.x, m.y, 0.5);
     if (hit) { m.dead = true; applyHit(hit, 5 * P.misDmg); explode(m.x, m.y, 0.4); }
+    else if (solidAt(m.x, m.y, 0.3)) { m.dead = true; explode(m.x, m.y, 0.3); }
     else if (m.life <= 0 || Math.abs(m.x) > W + 4 || Math.abs(m.y) > H + 4) m.dead = true;
   }
   sweep(missiles, (m) => missilePool.put(m.m));
@@ -58,6 +61,7 @@ function updateBullets(dt) {
     }
     b.x += b.vx * dt; b.y += b.vy * dt;
     if (Math.abs(b.y) > H + 2 || Math.abs(b.x) > W + 2) { b.dead = true; continue; }
+    if (solidAt(b.x, b.y, 0.2)) { b.dead = true; sparks(b.x, b.y, 1, 0.5, 0.4); continue; }
     b.m.position.set(b.x, b.y, 0.2);
     if (!P.dead && (b.x - P.x) ** 2 + (b.y - P.y) ** 2 < (P.shield > 0 ? 4 : 0.8)) {
       if (hurtPlayer(b.dmg)) b.dead = true;

@@ -74,6 +74,27 @@ try {
   await sleep(3000);
   check('усі вороги й хвилі працюють', pageErrors.length === mark, errorsSince(mark));
 
+  // Перепони: усі різновиди, незнищенність, зупинка куль, шкода від канатів.
+  mark = pageErrors.length;
+  await ev("__game.startGame(); const { P, S } = __game; P.inv = 1e9; P.xpMul = 0; S.stageT = 1e6; S.phase = 'test'; for (const k of Object.keys(__game.OBSTACLES)) __game.OBSTACLES[k]();");
+  const count = await ev('return __game.obstacles.length');
+  await ev('__game.P.bombs = 1; window.dispatchEvent(new KeyboardEvent("keydown", { code: "Space" })); window.dispatchEvent(new KeyboardEvent("keyup", { code: "Space" }));');
+  await sleep(1500);
+  const kept = await ev('return { n: __game.obstacles.length, bombs: __game.P.bombs }');
+  check('перепони з\'являються, бомба їх не знищує', count >= 6 && kept.n === count && kept.bombs === 0 && pageErrors.length === mark, errorsSince(mark) || JSON.stringify({ count, kept }));
+  const gone = await until('!__game.obstacles.length', 90000);
+  check('перепони зникають за нижнім краєм', gone);
+  for (const [electro, label] of [[true, 'електроканат б\'є струмом'], [false, 'колючий канат ранить']]) {
+    await ev('const P = __game.P; P.dead = false; P.hp = 100; P.shock = 0; P.inv = 0; P.lives = 9; const o = __game.spawnPair(' + electro + ', false); o.x = P.x; o.y = P.y; o.dy = 0;');
+    await until('__game.P.hp < 100', 5000);
+    const hurt = await ev('const r = { hp: __game.P.hp, shock: __game.P.shock }; __game.P.inv = 1e9; for (const o of __game.obstacles) o.y = -99; return r;');
+    check(label, hurt.hp < 100 && hurt.hp > 50 && hurt.shock > 0 === electro, JSON.stringify(hurt));
+    await until('!__game.obstacles.length', 5000);
+  }
+  await ev('const P = __game.P; P.dead = false; P.shock = 0; P.inv = 0; P.hp = 100; const o = __game.spawnPair(true, true); o.t = 0; o.x = P.x; o.y = P.y; o.dy = 0;');
+  await sleep(250);
+  check('вимкнений канат безпечний', (await ev('const hp = __game.P.hp; __game.P.inv = 1e9; return hp')) === 100);
+
   // Кожен бос: виходить у бій, кожна його атака відпрацьовує 3 с ігрового часу.
   const stages = await ev('return __game.BOSSES.length');
   for (let s = 0; s < stages; s++) {
@@ -149,7 +170,7 @@ try {
   await idb('readwrite', "t.add({ ts: 'x' }); t.add({ ts: 5, score: 'abc', perks: { gun: 'x' }, kinds: null, bossName: '<img id=xss src=x>' }); t.transaction.oncomplete = () => { q.result.close(); ok(); };");
   await ev("localStorage.setItem('skystorm_cfg', '{\"mus\":\"x\",\"sfx\":null,\"color\":\"__proto__\"}'); localStorage.setItem('skystorm_hi', 'abc');");
   await send('Page.navigate', { url: base + '/' });
-  const loaded = await until("document.getElementById('colName').textContent.length > 0", 15000);
+  const loaded = await until("document.getElementById('colName')?.textContent.length > 0", 15000);
   const plain = await ev("return { game: typeof window.__game, fpsHidden: document.getElementById('fps').hidden }");
   await ev("document.getElementById('runsBtn').click()");
   const runsOk = await until("document.querySelectorAll('#runsList .run').length === 2", 5000);
