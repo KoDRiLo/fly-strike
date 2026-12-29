@@ -12,10 +12,13 @@ const shade = (hex, k) => {
   return (r << 16) | (g << 8) | b;
 };
 
-export const CW = 34;          // пів-ширини плитки
+// Пів-ширини плитки: щонайменше 34, на широких екранах більше (setWidth у createWorld).
+// Кількість дрібних деталей множиться на K, щоб густота ландшафту не залежала від ширини.
+export let CW = 34;
 export const CH = 40;          // висота плитки
 export const GROUND_Z = -40;
-const W2 = CW * 2;
+let W2 = CW * 2, K = 1;
+const nk = (n) => Math.round(n * K);
 const SCROLL = 7;
 
 // ───────────── Базові фігури (позиції без індексів, вісь висоти — Z, основа на z = 0) ─────────────
@@ -134,9 +137,9 @@ const BIOMES = [
     name: 'ОКЕАН', ground: 0x1c6fb0,
     build(b) {
       b.quad(0x1c6fb0, 0, 0, 0, W2, CH + 0.2);
-      for (let i = 0; i < 8; i++) b.disc(9, 0x175f9c, rand(-CW, CW), rand(-18, 18), 0.03, rand(4, 9));
-      for (let i = 0; i < 50; i++) b.quad(0x9fd0f2, rand(-CW, CW), rand(-19, 19), 0.07, rand(0.9, 2.2), 0.22);
-      const n = 2 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < nk(8); i++) b.disc(9, 0x175f9c, rand(-CW, CW), rand(-18, 18), 0.03, rand(4, 9));
+      for (let i = 0; i < nk(50); i++) b.quad(0x9fd0f2, rand(-CW, CW), rand(-19, 19), 0.07, rand(0.9, 2.2), 0.22);
+      const n = nk(2 + Math.floor(Math.random() * 2));
       for (let i = 0; i < n; i++) {
         const r = rand(4, 8), s = b.spot(r * 1.4);
         if (!s) continue;
@@ -153,7 +156,7 @@ const BIOMES = [
         if (chance(0.35)) house(b, x - r * 0.3, y + r * 0.2, 1.8, 1.6, 1.2, 0xc9a26a, 0xb8923f, rand(0, 3));
         for (let k = 0; k < 3; k++) { const a = rand(0, TAU); rock(b, x + Math.cos(a) * r * 1.15, y + Math.sin(a) * r * 1.15, rand(0.5, 1.1), 0x7d8790); }
       }
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < nk(2); i++) {
         const dir = chance(0.5) ? 1 : -1;
         if (chance(0.7)) b.mover(boatGeo, rand(-CW, CW), rand(-17, 17), 0.1, dir > 0 ? 0 : Math.PI, dir * rand(1.5, 3), 0);
       }
@@ -163,7 +166,7 @@ const BIOMES = [
     name: 'ЛІС', ground: 0x356f37,
     build(b) {
       b.quad(0x356f37, 0, 0, 0, W2, CH + 0.2);
-      for (let i = 0; i < 12; i++) b.disc(8, pick([0x2e6331, 0x3f7d3c, 0x4a8a42]), rand(-CW, CW), rand(-18, 18), 0.03, rand(4, 9));
+      for (let i = 0; i < nk(12); i++) b.disc(8, pick([0x2e6331, 0x3f7d3c, 0x4a8a42]), rand(-CW, CW), rand(-18, 18), 0.03, rand(4, 9));
       const y0 = b.row * CH;
       for (let y = -20; y <= 20; y += 1.3) b.disc(8, 0x8a7a4f, snakeX(y0 + y), y, 0.06, 3.7);
       for (let y = -20; y <= 20; y += 1.3) b.disc(8, 0x2f7fc4, snakeX(y0 + y), y, 0.1, 2.7);
@@ -176,7 +179,7 @@ const BIOMES = [
           b.box(0x6b4a2f, s[0] + 3, s[1] - 1.5, 0.05, 1.4, 0.5, 0.5, rand(0, 3));
         } else if (s) b.used.pop();
       }
-      for (let i = 0; i < 150; i++) {
+      for (let i = 0; i < nk(150); i++) {
         const x = rand(-CW, CW), y = rand(-19.5, 19.5);
         if (nearRiver(x, y, 4.6) || !b.free(x, y, 1)) continue;
         const t = Math.random(), s = rand(0.8, 1.35);
@@ -184,14 +187,14 @@ const BIOMES = [
         else if (t < 0.88) leafy(b, x, y, s, pick([0x4a9a3f, 0x3f8a36, 0x5fae4a, 0x6fb84f]));
         else leafy(b, x, y, s, pick([0xd9a23a, 0xc9632e, 0xb8433a]));
       }
-      for (let i = 0; i < 8; i++) { const x = rand(-CW, CW), y = rand(-19, 19); if (nearRiver(x, y, 4.2) && !nearRiver(x, y, 2.4)) rock(b, x, y, rand(0.5, 1), 0x8d9296); }
+      for (let i = 0; i < nk(8); i++) { const x = rand(-CW, CW), y = rand(-19, 19); if (nearRiver(x, y, 4.2) && !nearRiver(x, y, 2.4)) rock(b, x, y, rand(0.5, 1), 0x8d9296); }
     },
   },
   {
     name: 'ПУСТЕЛЯ', ground: 0xdcb872,
     build(b) {
       b.quad(0xdcb872, 0, 0, 0, W2, CH + 0.2);
-      for (let i = 0; i < 18; i++) b.ico(0xe8cb8c, rand(-CW, CW), rand(-18, 18), 0, rand(6, 12), rand(1.8, 3.4), rand(0.8, 1.4), rand(0.1, 0.7), 0, 0.04);
+      for (let i = 0; i < nk(18); i++) b.ico(0xe8cb8c, rand(-CW, CW), rand(-18, 18), 0, rand(6, 12), rand(1.8, 3.4), rand(0.8, 1.4), rand(0.1, 0.7), 0, 0.04);
       if (chance(0.4)) {
         const s = b.spot(9);
         if (s) {
@@ -208,8 +211,8 @@ const BIOMES = [
           if (chance(0.5)) house(b, s[0] + 6.5, s[1] + 1, 2.2, 2.2, 1.3, 0xe9dcc0, 0xc9b48a, rand(0, 3));
         }
       }
-      for (let i = 0; i < 5; i++) { const s = b.spot(2); if (s) palm(b, s[0], s[1], rand(0.8, 1.1)); }
-      for (let i = 0; i < 16; i++) {
+      for (let i = 0; i < nk(5); i++) { const s = b.spot(2); if (s) palm(b, s[0], s[1], rand(0.8, 1.1)); }
+      for (let i = 0; i < nk(16); i++) {
         const s = b.spot(1.2);
         if (!s) continue;
         const [x, y] = s, h = rand(1.4, 2.2);
@@ -217,7 +220,7 @@ const BIOMES = [
         b.box(0x4f8a45, x + 0.5, y, h * 0.45, 0.7, 0.25, 0.25);
         b.box(0x4f8a45, x - 0.45, y, h * 0.6, 0.6, 0.25, 0.25);
       }
-      for (let i = 0; i < 14; i++) { const s = b.spot(1.2); if (s) rock(b, s[0], s[1], rand(0.5, 1.4), pick([0xa87f52, 0x8f6a44, 0xb98f5e])); }
+      for (let i = 0; i < nk(14); i++) { const s = b.spot(1.2); if (s) rock(b, s[0], s[1], rand(0.5, 1.4), pick([0xa87f52, 0x8f6a44, 0xb98f5e])); }
     },
   },
   {
@@ -225,17 +228,21 @@ const BIOMES = [
     build(b) {
       const ROAD = 0x2f3338, LINE = 0xd8d2b0;
       b.quad(0x6b7078, 0, 0, 0, W2, CH + 0.2);
-      const roadsX = [-21, 0, 21];
+      const roadsX = [];
+      for (let x = -Math.floor((CW - 3) / 21) * 21; x <= CW - 3; x += 21) roadsX.push(x);
       for (const rx of roadsX) {
         b.quad(ROAD, rx, 0, 0.1, 4.8, CH + 0.2);
         for (let y = -18; y <= 18; y += 4) if (Math.abs(y) > 3) b.quad(LINE, rx, y, 0.16, 0.2, 1.7);
       }
       b.quad(ROAD, 0, 0, 0.1, W2, 4.8);
-      for (let x = -32; x <= 32; x += 4) if (roadsX.every((rx) => Math.abs(x - rx) > 3)) b.quad(LINE, x, 0, 0.16, 1.7, 0.2);
+      for (let x = -CW + 2; x <= CW - 2; x += 4) if (roadsX.every((rx) => Math.abs(x - rx) > 3)) b.quad(LINE, x, 0, 0.16, 1.7, 0.2);
       const PAL = [0x9aa3ad, 0xb8b2a6, 0x7d8794, 0xc9c3b5, 0x6f7f95, 0xa0705a, 0xd6d0c4, 0x5e6b7a, 0x8fa6b8];
       const ROOF = [0x4a4f57, 0x5c6168, 0x3d4249, 0x6e6a62];
-      const xs = [[-34, -23.8], [-18.2, -2.8], [2.8, 18.2], [23.8, 34]], ys = [[-16.6, -2.8], [2.8, 16.6]];
+      const ends = [-CW, ...roadsX, CW], xs = [];
+      for (let i = 1; i < ends.length; i++) xs.push([ends[i - 1] + (i > 1 ? 2.8 : 0), ends[i] - (i < ends.length - 1 ? 2.8 : 0)]);
+      const ys = [[-16.6, -2.8], [2.8, 16.6]];
       for (const [x0, x1] of xs) for (const [y0, y1] of ys) {
+        if (x1 - x0 < 3) continue;
         const w = x1 - x0, h = y1 - y0, cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
         b.quad(0x8d939b, cx, cy, 0.07, w, h);
         const kind = Math.random();
@@ -268,13 +275,13 @@ const BIOMES = [
       for (const y of [-18.5, 18.5]) {
         b.box(0x7a7f87, 0, y, 1.25, W2, 3.2, 0.5);
         b.quad(0x3a3e44, 0, y, 1.8, W2, 2.4);
-        for (let x = -33; x <= 33; x += 3) b.quad(LINE, x, y, 1.84, 1.4, 0.16);
+        for (let x = -CW + 1; x <= CW - 1; x += 3) b.quad(LINE, x, y, 1.84, 1.4, 0.16);
       }
       for (const rx of roadsX) for (let k = 0; k < 3; k++) {
         b.mover(pick(carGeo), rx + 1.2, rand(-16, 16), 0.14, Math.PI / 2, 0, rand(2, 4.5));
         b.mover(pick(carGeo), rx - 1.2, rand(-16, 16), 0.14, -Math.PI / 2, 0, -rand(3, 6));
       }
-      for (let k = 0; k < 5; k++) {
+      for (let k = 0; k < nk(5); k++) {
         b.mover(chance(0.2) ? busGeo : pick(carGeo), rand(-CW, CW), -1.2, 0.14, 0, rand(3, 6), 0);
         b.mover(chance(0.2) ? busGeo : pick(carGeo), rand(-CW, CW), 1.2, 0.14, Math.PI, -rand(3, 6), 0);
       }
@@ -286,7 +293,7 @@ const BIOMES = [
       const DIRT = 0x9c8658;
       b.quad(DIRT, 0, 0, 0, W2, CH + 0.2);
       const FIELD = [0xd9c25a, 0x5f9e3f, 0x3f7d33, 0x8a6a45, 0xa9c95a, 0xc9a84a, 0x6fae4f];
-      const cols = 5, rows = 3, cw = W2 / cols, ch = CH / rows;
+      const cols = Math.max(5, Math.round(W2 / 13.6)), rows = 3, cw = W2 / cols, ch = CH / rows;
       for (let i = 0; i < cols; i++) for (let j = 0; j < rows; j++) {
         const cx = -CW + cw * (i + 0.5), cy = -CH / 2 + ch * (j + 0.5), w = cw - 1.4, h = ch - 1.4, kind = Math.random();
         if (kind < 0.13) {                       // садиба
@@ -312,7 +319,7 @@ const BIOMES = [
           if (col === 0xd9c25a || col === 0xc9a84a) for (let k = 0; k < 5; k++) b.frustum(8, 1, 0xe8d37e, cx + rand(-0.4, 0.4) * w, cy + rand(-0.4, 0.4) * h, 0.06, 0.55, 0.6);
         }
       }
-      for (let i = 0; i < 6; i++) leafy(b, -CW + cw * Math.ceil(rand(0, cols - 1)), rand(-19, 19), rand(0.7, 1), 0x3f8a36);
+      for (let i = 0; i < nk(6); i++) leafy(b, -CW + cw * Math.ceil(rand(0, cols - 1)), rand(-19, 19), rand(0.7, 1), 0x3f8a36);
       const yRoad = -CH / 2 + ch * pick([1, 2]);
       b.mover(tractorGeo, rand(-CW, CW), yRoad, 0.1, 0, rand(1, 2), 0);
       if (chance(0.6)) b.mover(pick(carGeo), rand(-CW, CW), -CH / 2 + ch * pick([1, 2]), 0.1, Math.PI, -rand(3, 5), 0);
@@ -322,8 +329,8 @@ const BIOMES = [
     name: 'АРКТИКА', ground: 0xe6eff5,
     build(b) {
       b.quad(0xe6eff5, 0, 0, 0, W2, CH + 0.2);
-      for (let i = 0; i < 12; i++) b.ico(0xd3e2ee, rand(-CW, CW), rand(-18, 18), 0, rand(4, 9), rand(1.5, 3), 0.5, rand(0, 3));
-      const lakes = 1 + Math.floor(Math.random() * 2);
+      for (let i = 0; i < nk(12); i++) b.ico(0xd3e2ee, rand(-CW, CW), rand(-18, 18), 0, rand(4, 9), rand(1.5, 3), 0.5, rand(0, 3));
+      const lakes = nk(1 + Math.floor(Math.random() * 2));
       for (let i = 0; i < lakes; i++) {
         const s = b.spot(9);
         if (!s) continue;
@@ -333,7 +340,7 @@ const BIOMES = [
         for (const [x, y, r] of blobs) b.disc(9, 0x1d4a72, x, y, 0.08, r);
         for (let k = 0; k < 6; k++) { const [x, y] = pick(blobs); b.disc(6, 0xf4f9fc, x + rand(-1.5, 1.5), y + rand(-1.5, 1.5), 0.14, rand(0.6, 1.5)); }
       }
-      for (let i = 0; i < 2; i++) {
+      for (let i = 0; i < nk(2); i++) {
         const s = b.spot(8);
         if (!s || chance(0.3)) continue;
         const r = rand(5, 7.5), h = rand(6, 9.5);
@@ -344,15 +351,15 @@ const BIOMES = [
         const s = b.spot(3);
         if (s) { b.ico(0xdfeaf2, s[0], s[1], 0, 1.5, 1.5, 1.1); b.box(0x2a3b4d, s[0] + 1.3, s[1], 0.05, 0.6, 0.6, 0.6); }
       }
-      for (let i = 0; i < 30; i++) { const s = b.spot(1.2); if (s) conifer(b, s[0], s[1], rand(0.8, 1.2), true); }
-      for (let i = 0; i < 7; i++) { const s = b.spot(1.5); if (s) b.cone(5, 0xbfe3f5, s[0], s[1], 0, rand(0.8, 1.6), rand(1.5, 3.5)); }
+      for (let i = 0; i < nk(30); i++) { const s = b.spot(1.2); if (s) conifer(b, s[0], s[1], rand(0.8, 1.2), true); }
+      for (let i = 0; i < nk(7); i++) { const s = b.spot(1.5); if (s) b.cone(5, 0xbfe3f5, s[0], s[1], 0, rand(0.8, 1.6), rand(1.5, 3.5)); }
     },
   },
   {
     name: 'ВУЛКАН', ground: 0x2a2325,
     build(b) {
       b.quad(0x2a2325, 0, 0, 0, W2, CH + 0.2);
-      for (let i = 0; i < 14; i++) b.disc(7, pick([0x3a3033, 0x1f191b, 0x332a2c]), rand(-CW, CW), rand(-18, 18), 0.03, rand(3, 7));
+      for (let i = 0; i < nk(14); i++) b.disc(7, pick([0x3a3033, 0x1f191b, 0x332a2c]), rand(-CW, CW), rand(-18, 18), 0.03, rand(3, 7));
       const y0 = b.row * CH, lavaX = (y) => snakeX(y0 + y + 200);
       for (let y = -20; y <= 20; y += 1.2) b.disc(8, 0x151011, lavaX(y), y, 0.06, 3.3);
       for (let y = -20; y <= 20; y += 1.2) b.disc(8, 0xff5a14, lavaX(y), y, 0.1, 2.2, 1);
@@ -368,7 +375,7 @@ const BIOMES = [
           for (let k = 0; k < 4; k++) { const a = rand(0, TAU); b.disc(6, 0xff5a14, s[0] + Math.cos(a) * r * 1.05, s[1] + Math.sin(a) * r * 1.05, 0.1, rand(0.7, 1.5), 1); }
         } else if (s) b.used.pop();
       }
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < nk(3); i++) {
         const s = b.spot(4);
         if (!s || nearLava(s[0], s[1], 7)) continue;
         const r = rand(1.8, 3.6);
@@ -376,14 +383,14 @@ const BIOMES = [
         b.disc(8, 0xff5a14, s[0], s[1], 0.1, r, 1);
         b.disc(8, 0xffc04a, s[0], s[1], 0.14, r * 0.5, 1);
       }
-      for (let i = 0; i < 28; i++) { const s = b.spot(1.2); if (s && !nearLava(s[0], s[1], 3.5)) rock(b, s[0], s[1], rand(0.6, 1.8), pick([0x151112, 0x40363a, 0x2a2224])); }
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < nk(28); i++) { const s = b.spot(1.2); if (s && !nearLava(s[0], s[1], 3.5)) rock(b, s[0], s[1], rand(0.6, 1.8), pick([0x151112, 0x40363a, 0x2a2224])); }
+      for (let i = 0; i < nk(10); i++) {
         const s = b.spot(1);
         if (!s || nearLava(s[0], s[1], 3.5)) continue;
         b.frustum(4, 0.5, 0x171213, s[0], s[1], 0, 0.2, rand(1.6, 2.6));
         b.box(0x171213, s[0] + 0.4, s[1], 1.2, 0.9, 0.12, 0.12, rand(0, 3));
       }
-      for (let i = 0; i < 30; i++) b.quad(0xff8a3a, rand(-CW, CW), rand(-19, 19), 0.2, 0.25, 0.25, 0, 1);
+      for (let i = 0; i < nk(30); i++) b.quad(0xff8a3a, rand(-CW, CW), rand(-19, 19), 0.2, 0.25, 0.25, 0, 1);
     },
   },
 ];
@@ -424,9 +431,9 @@ export function createWorld(scene) {
   let biome = 0, row = 0;
   const chunks = [];
 
-  function rebuild(ch, newRow = true) {
+  function rebuild(ch, newRow = true, bi = biome) {
     if (newRow) ch.row = row++;
-    ch.biome = biome;
+    ch.biome = bi;
     // Межа з іншим біомом знизу: обрізаємо свої об'єкти по краю плитки й піднімаємо плитку
     // трохи вище за сусідню, щоб її земля накрила річку/лаву/плями, що заходять знизу.
     const below = chunks.find((c) => c !== ch && c.row === ch.row - 1);
@@ -434,9 +441,9 @@ export function createWorld(scene) {
     ch.level = below ? below.level + (edge ? 1 : 0) : 0;
     ch.group.position.z = GROUND_Z + ch.level * 0.3;
     ch.fade.visible = edge;
-    if (edge) { ch.fade.geometry.dispose(); ch.fade.geometry = fadeGeo(BIOMES[biome].ground); }
+    if (edge) { ch.fade.geometry.dispose(); ch.fade.geometry = fadeGeo(BIOMES[bi].ground); }
     const b = new Builder(ch.row, edge);
-    BIOMES[biome].build(b);
+    BIOMES[bi].build(b);
     ch.lit.geometry.dispose();
     ch.glow.geometry.dispose();
     ch.lit.geometry = toGeo(b.pos[0], b.col[0]);
@@ -470,6 +477,14 @@ export function createWorld(scene) {
 
   return {
     name: (i) => BIOMES[i % BIOMES.length].name,
+    // Видима пів-ширина землі hw: плитки лише розширюються (кроком 8), тож перетягування
+    // вікна не перебудовує ландшафт щокадру. Плитки перебудовуються з тими самими біомами.
+    setWidth(hw) {
+      const cw = Math.ceil((hw + 2) / 8) * 8;
+      if (cw <= CW) return;
+      CW = cw; W2 = CW * 2; K = CW / 34;
+      [...chunks].sort((p, q) => p.row - q.row).forEach((ch) => rebuild(ch, false, ch.biome));
+    },
     // для тестів: світова Y-координата видимої межі біомів (або null)
     debugEdge() { const c = chunks.find((ch) => ch.fade.visible); return c ? c.group.position.y - CH / 2 : null; },
     // Новий біом «в'їжджає» згори: плитки перебудовуються, коли опиняються поза екраном.

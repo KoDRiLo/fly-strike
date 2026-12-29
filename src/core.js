@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createWorld } from './world.js';
+import { createWorld, GROUND_Z } from './world.js';
 
 // ───────────────────────── Сцена ─────────────────────────
 const H = 22;            // пів-висоти ігрового поля (світові одиниці)
@@ -32,12 +32,14 @@ function resize() {
   camera.aspect = w / h;
   camera.updateProjectionMatrix();
   W = H * w / h;
+  // земля лежить глибше за ігрову площину, тож через перспективу її видно ширше
+  world.setWidth(W * (CAM_D - GROUND_Z) / CAM_D);
 }
-window.addEventListener('resize', resize);
-resize();
 
 // ───────────────────────── Ландшафт ─────────────────────────
 const world = createWorld(scene);
+window.addEventListener('resize', resize);
+resize();
 
 // Серпанок над землею: приглушує ландшафт, щоб літаки, кулі й зірки читались чіткіше.
 const haze = new THREE.Mesh(new THREE.PlaneGeometry(300, 300), new THREE.MeshBasicMaterial({ color: 0xd4e4f2, transparent: true, opacity: 0.26, depthWrite: false }));
