@@ -6,7 +6,7 @@ import { CATS, PERKS, rollPerks } from './perks.js';
 
 // ───────────────────────── Вибір перка та довідка ─────────────────────────
 const pickQueue = [];
-let pickChoices = [], pickThen = null, pickAt = 0;
+let pickChoices = [], pickThen = null, pickAt = 0, pickSel = 0;
 function openPick() {
   const req = pickQueue.shift();
   pickChoices = rollPerks(P);
@@ -20,6 +20,7 @@ function openPick() {
       `<span class="desc">${p.desc}</span><span class="pips">${pips}</span><kbd>${i + 1}</kbd></button>`;
   }).join('');
   S.mode = 'pick';
+  selectPerk(0);
   pickAt = performance.now();
   input.keys.clear();
   $('pick').classList.remove('hidden');
@@ -39,6 +40,17 @@ function choosePerk(i) {
   if (pickQueue.length) openPick();
 }
 
+// Виділення картки клавішами: ←/→ переміщують, Enter або пробіл вибирають.
+function selectPerk(i) {
+  const cards = $('cards').children;
+  if (!cards.length) return;
+  pickSel = (i + cards.length) % cards.length;
+  for (let k = 0; k < cards.length; k++) cards[k].classList.toggle('sel', k === pickSel);
+}
+const movePick = (d) => { if (S.mode === 'pick') selectPerk(pickSel + d); };
+const chooseSelected = () => choosePerk(pickSel);
+$('cards').addEventListener('pointerover', (e) => { const c = e.target.closest('.card'); if (c) selectPerk(+c.dataset.i); });
+
 // Довідка: список усіх перків, згенерований з PERKS.
 $('infoList').innerHTML = Object.keys(CATS).map((cat) =>
   `<h3 class="${cat}">${CATS[cat]}</h3>` + PERKS.filter((p) => p.cat === cat).map((p) =>
@@ -50,5 +62,5 @@ $('infoBtn2').addEventListener('click', () => toggleInfo(true));
 $('infoBack').addEventListener('click', () => toggleInfo(false));
 
 export {
-  choosePerk, openPick, pickQueue, toggleInfo,
+  chooseSelected, choosePerk, movePick, openPick, pickQueue, toggleInfo,
 };

@@ -12,7 +12,7 @@ import { hurtPlayer, input, playerFlame, playerHolder, playerModel, shieldMesh, 
 import { PERKS } from './perks.js';
 import { updateBullets } from './bullets.js';
 import { startStage, updateStage } from './stage.js';
-import { choosePerk, openPick, pickQueue, toggleInfo } from './perkui.js';
+import { chooseSelected, choosePerk, movePick, openPick, pickQueue, toggleInfo } from './perkui.js';
 import { preview, toggleSettings, toggleSound } from './settings.js';
 import { gameOver, startGame, togglePause } from './game.js';
 import { toggleRuns } from './runsui.js';
@@ -31,8 +31,14 @@ window.addEventListener('keydown', (e) => {
   if (e.code === 'Escape' && !$('settings').classList.contains('hidden')) { toggleSettings(false); return; }
   if (e.code === 'Escape' && !$('runs').classList.contains('hidden')) { toggleRuns(false); return; }
   if (e.code === 'KeyP' || e.code === 'Escape') togglePause();
-  if (S.mode === 'pick' && /^(Digit|Numpad)[123]$/.test(e.code)) choosePerk(+e.code.slice(-1) - 1);
+  if (S.mode === 'pick') {
+    if (/^(Digit|Numpad)[123]$/.test(e.code)) choosePerk(+e.code.slice(-1) - 1);
+    if (e.code === 'ArrowLeft' || e.code === 'KeyA') movePick(-1);
+    if (e.code === 'ArrowRight' || e.code === 'KeyD') movePick(1);
+    if (e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space') { e.preventDefault(); chooseSelected(); }
+  }
   if (e.code === 'KeyM') toggleSound();
+  if (e.code === 'KeyF') toggleFullscreen();
 });
 window.addEventListener('keyup', (e) => input.keys.delete(e.code));
 window.addEventListener('blur', () => { input.keys.clear(); if (S.mode === 'play') togglePause(); });
@@ -68,7 +74,16 @@ $('againBtn').addEventListener('click', startGame);
 $('resumeBtn').addEventListener('click', togglePause);
 $('pauseBtn').addEventListener('click', (e) => { togglePause(); e.currentTarget.blur(); });
 $('muteBtn').addEventListener('click', (e) => { toggleSound(); e.currentTarget.blur(); });
+$('fsBtn').addEventListener('click', (e) => { toggleFullscreen(); e.currentTarget.blur(); });
 $('cards').addEventListener('click', (e) => { const c = e.target.closest('.card'); if (c) choosePerk(+c.dataset.i); });
+
+// Повноекранний режим браузера; без підтримки (iPhone) кнопка ховається.
+function toggleFullscreen() {
+  if (!document.fullscreenEnabled) return;
+  if (document.fullscreenElement) document.exitFullscreen();
+  else document.documentElement.requestFullscreen().catch(() => {});
+}
+if (!document.fullscreenEnabled) $('fsBtn').style.display = 'none';
 
 // ───────────────────────── Головний цикл ─────────────────────────
 playerHolder.position.set(P.x, P.y, 0);
